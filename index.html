@@ -30,7 +30,7 @@
 .ingredient-picked{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
 @media(max-width:570px){.ingredient-controls{grid-template-columns:1fr}}
 
-/* Image-to-Music module; shares the SunoGen reference library without importing manual selections. */
+/* Image-to-Music module; independent of the manual architect. */
 .mh-image-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
 .mh-image-card{position:relative;min-width:0;background:#101c2d;border:1px solid var(--edge);border-radius:10px;padding:7px}
 .mh-image-card img{width:100%;height:115px;object-fit:contain;background:#080f1a;border-radius:6px}
@@ -74,8 +74,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <hr class="divider">
     <div class="row"><h3 style="margin:0;flex:1">Creative settings</h3><button type="button" id="mh-reset-settings" class="mini">Restore engine defaults</button></div>
     <p class="hint">Leave IMAGE DERIVED or AUTO to let the supplied artwork guide the result. Only settings you edit are changed in the original master prompt.</p>
-    <div class="toolbar"><label class="togglelabel"><input type="checkbox" id="mh-use-library" checked> Use SunoGen genre, style &amp; structural-tag library</label></div>
-    <p class="hint" id="mh-library-status"></p>
     <div id="mh-primary" class="mh-fields"></div>
     <details class="mh-advanced">
       <summary>Advanced engine settings</summary>
@@ -87,7 +85,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </section>
   <aside class="panel sticky">
     <h2>Master prompt</h2>
-    <div class="notice">Copy the prompt into a vision-capable AI and attach the reference image(s) there. The AI analyzes your image, then uses the enabled SunoGen library to compose original lyrics with structural tags, a style prompt and recommended settings. SunoGen itself does not analyze images or generate audio.</div>
+    <div class="notice">Copy the prompt into a vision-capable AI and attach the reference image(s) there. The AI produces the song title, musical identity, lyrics, style prompt and recommended Suno settings. This app does not generate or upload audio.</div>
     <div class="toolbar">
       <button class="primary" type="button" id="mh-copy">Copy master prompt</button>
       <button type="button" id="mh-download">Download TXT</button>
@@ -102,7 +100,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <h3>Paste your AI-generated Suno style prompt</h3>
     <textarea id="mh-style" class="out mh-result" aria-label="AI-generated style prompt" placeholder="Paste the style prompt here"></textarea>
     <div class="metric"><span id="mh-style-metric"></span><button type="button" id="mh-copy-style" class="mini">Copy style</button></div>
-    <p class="hint">Copy is disabled for fields above their Suno character limit. The AI can use the shared Structure and Style libraries; your existing manual track selections are not changed or imported.</p>
+    <p class="hint">Copy is disabled for fields above their Suno character limit. Your work here is independent of the manual Structure and Style tabs.</p>
   </aside>
 </div>
 <div id="screen-guide" class="layout hidden"><section class="panel"><h2>Tag reliability and usage</h2><p><b>Common section markers:</b> <code>[Intro]</code>, <code>[Verse]</code>, <code>[Chorus]</code>, <code>[Bridge]</code>, <code>[Outro]</code>, <code>[Instrumental]</code> and similar song-form labels are widely used conventions.</p><p><b>Production cues:</b> <code>[Reverse Vocal Swell]</code>, <code>[Bass Drop]</code>, <code>[16-Bar Intro]</code> and hundreds more are experimental, human-readable steering directions. They are <i>not</i> a definitive list of official Suno commands and may be ignored, interpreted loosely, or sometimes sung aloud.</p><p><b>Precision:</b> Suno may not honor an exact bar count, tempo, timestamp, effect, or vocal constraint. Start with the most audible changes and iterate one control at a time.</p><p><b>Style prompting:</b> Include 1–2 main genres, a realistic tempo, the important instruments and bass/drum textures, the intended vocal character, and an arrangement/mixing goal. More keywords are not automatically better.</p><p><b>Your songcraft:</b> This tool does not write lyrics. It helps structure and produce lyrics you have written, or make instrumental instructions only.</p></section><aside class="panel"><h2>Built for your workflow</h2><div class="notice">Especially broad coverage for crunkstep, 90s bass competition audio, industrial hip-hop, horrorcore, Gregorian choir, sacred orchestration, cinematic textures, vocal chops and transitions.</div><p class="hint">There are hundreds of entries, but not every permutation of every production instruction. You can add your own cues and custom Style details freely.</p><h3>Suggested iteration</h3><p>1. Choose a structural template, then tweak the order.</p><p>2. Add 1–3 key cues to each section.</p><p>3. Choose your core genres, BPM, essential instruments and vocal identity.</p><p>4. Refine bass/FX/mix, keeping Style below 1,000 characters.</p><p>5. Copy Style, Lyrics and Exclude separately.</p></aside></div></main><div id="toast" class="status">Copied</div>
@@ -206,7 +204,7 @@ const MH_STORAGE='dmh-suno-image-music-v1';
 const MH_PRIMARY=new Set(['SONG TITLE','LANGUAGE','GENRE','SUBGENRE','GENRE FUSION','BPM','KEY','TIME SIGNATURE','VOCAL GENDER','VOCAL DELIVERY','NARRATIVE MODE','EMOTIONAL INTENSITY','EXPLICIT LANGUAGE']);
 const MH_FIXED=new Set(['OUTPUT PLATFORM','LYRICS CHARACTER LIMIT','STYLE PROMPT CHARACTER LIMIT','CHARACTER LIMIT ENFORCEMENT']);
 const MH_SETTINGS_END='\nADDITIONAL INSTRUCTIONS:';
-let mhState={engine:'locked',overrides:{locked:{},original:{}},context:'',lyrics:'',style:'',useLibrary:true};
+let mhState={engine:'locked',overrides:{locked:{},original:{}},context:'',lyrics:'',style:''};
 let mhFiles=[];
 function mhValidEngine(v){return Object.hasOwn(MH_PROMPTS,v)?v:'locked'}
 function mhDefaults(engine){
@@ -228,36 +226,13 @@ function mhBuild(engine,overrides,context){
   const finalSuffix=note?suffix.replace(MH_SETTINGS_END,()=>MH_SETTINGS_END+'\n\nUSER-SUPPLIED CONTEXT & CREATIVE DIRECTION:\n'+note+'\n'):suffix;
   return p.slice(0,start)+block+finalSuffix;
 }
-// Reference export is generated from the live shared libraries, not a second hard-coded catalog.
-// Keep the canonical engines and user settings unchanged; append only the optional reference.
-let mhLibraryCache=null;
-function mhLibraryReference(){
-  if(mhLibraryCache!==null)return mhLibraryCache;
-  const catalog=(groups)=>Object.entries(groups).map(([category,values])=>category+': '+[...new Set(values)].join('; ')).join('\n');
-  mhLibraryCache=[
-    '## SUNOGEN LIBRARY BRIDGE',
-    'Analyze the supplied image or narrative source first, according to the selected engine. Then use the shared SunoGen genre, style-ingredient and structural-tag catalogs below as the primary reference for constructing the song.',
-    'Select the genre, subgenre, groove, vocal delivery, arrangement, instrumentation and production ingredients that genuinely match the whole image and the explicit customization settings. Respect source fidelity and all user locks. When a genre is explicitly chosen, explore compatible subgenres and ingredients instead of replacing the chosen genre.',
-    'Build the actual lyrics and song structure together: choose relevant section labels from the structural-tag library, place meaningful performance and production cues inside square brackets at their intended positions, and write original performed words outside the brackets. Use the style library to write a coherent Suno style prompt, not a list of unrelated keywords.',
-    'This catalog is reference data, not a mandatory checklist or a fixed genre pool. Do not copy the entire catalog, list unused ingredients, force a preset, or add a tag merely because it exists. Use the best-matching entries; add specific original cues or ingredients when the image requires something not covered. Do not import a previous manual track or automatically prefer familiar genres. Tags are guidance, not guaranteed Suno commands.',
-    'Follow the selected engine’s output format and strict limits: lyrics plus all structural tags and directions <= 5,000 characters; style prompt <= 1,000 characters. Programmatically verify counts where possible. Preserve the separation between the lyrics and style blocks.',
-    '### SUNOGEN STRUCTURAL TAG CATALOG',
-    catalog(LIB.tags),
-    '### SUNOGEN GENRE, STYLE AND PRODUCTION CATALOG',
-    catalog(LIB.styles)
-  ].join('\n\n');
-  return mhLibraryCache;
-}
 function mhSave(){
   try{localStorage.setItem(MH_STORAGE,JSON.stringify(mhState))}catch(e){}
 }
 function mhRefresh(){
-  const base=mhBuild(mhState.engine,mhState.overrides[mhState.engine],mhState.context);
-  const reference=mhState.useLibrary?mhLibraryReference():'';
-  const v=reference?base+'\n\n'+reference:base;
+  const v=mhBuild(mhState.engine,mhState.overrides[mhState.engine],mhState.context);
   $('mh-prompt').value=v;
   $('mh-prompt-count').textContent=v.length.toLocaleString()+' characters · full master prompt (not the Suno style field)';
-  $('mh-library-status').textContent=mhState.useLibrary?'Shared library enabled: '+tagCount+' structural tags and '+styleCount+' genre/style entries. The AI selects only what fits; the catalog increases master-prompt length.':'Shared library disabled. Export the selected original engine without the catalog.';
   mhSave();
 }
 function mhRenderFields(){
@@ -319,12 +294,9 @@ function initImageMusic(){
         if(src&&typeof src==='object')for(const [k] of mhDefaults(e))if(!MH_FIXED.has(k)&&typeof src[k]==='string')mhState.overrides[e][k]=src[k];
       }
       for(const k of ['context','lyrics','style'])if(typeof raw[k]==='string')mhState[k]=raw[k];
-      if(typeof raw.useLibrary==='boolean')mhState.useLibrary=raw.useLibrary;
     }
   }catch(e){}
   $('mh-engine').value=mhState.engine;
-  $('mh-use-library').checked=mhState.useLibrary;
-  $('mh-use-library').addEventListener('change',()=>{mhState.useLibrary=$('mh-use-library').checked;mhRefresh()});
   $('mh-context').value=mhState.context;
   $('mh-lyrics').value=mhState.lyrics;
   $('mh-style').value=mhState.style;
