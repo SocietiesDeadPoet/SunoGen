@@ -46,12 +46,121 @@
 .mh-result{height:210px;min-height:120px}
 button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:570px){.mh-fields{grid-template-columns:1fr}}
+#screen-lyrics .ly-more{padding:10px 12px 14px}
+#screen-lyrics .field{margin-top:7px}
+#ly-level{color:var(--accent);font-weight:500}
+#ly-freedom{accent-color:var(--accent);padding:0}
+#ly-prompt,#ly-reply{height:clamp(145px,24vh,280px);min-height:120px}
+#ly-sections button,#ly-summary,#ly-check{overflow-wrap:anywhere;max-width:100%}
+#ly-sections button{flex:1 1 120px;padding:9px}
+#ly-summary{font-size:13px}
+#ly-check.bad{color:var(--warn)}
+#ly-chooser{flex:1 1 170px;width:100%;padding:6px;font-size:13px}
+#ly-help{font-size:13px}
+#ly-help ol{margin:0;padding:5px 8px 10px 32px}
+#ly-help li{padding:3px}
 </style></head><body><header><div class="brand"><span class="logo">♫</span><div><h1>DaMadHattah • Suno Prompt Architect</h1><p>Structural tag composer + instrumental ingredient palette + detailed style lab · offline · local browser storage</p></div><div class="headright"><button onclick="exportProject()">Export project</button><button onclick="document.getElementById('import-file').click()">Import project</button><input type="file" id="import-file" accept="application/json" style="display:none" onchange="importProject(event)"><button class="warn" onclick="resetProject()">Reset</button></div></div></header>
-<main><div class="tabs"><button data-tab="structure" class="active" onclick="tab('structure')">01 · Structural tags</button><button data-tab="style" onclick="tab('style')">02 · Style prompt</button><button data-tab="export" onclick="tab('export')">03 · Export & saved presets</button><button data-tab="image-music" onclick="tab('image-music')">Image to Music <span style="color:#70e7c9;font-size:11px">NEW</span></button><button data-tab="guide" onclick="tab('guide')">Reference guide</button></div>
-<div id="screen-structure" class="layout"><section class="panel"><h2>Structure composer <span class="badge">song timeline</span></h2><p class="hint">Choose a template, rearrange song sections, then add precise production/performance cues into your selected section. Your own lyrics stay yours—nothing generates lyric lines automatically.</p><div class="toolbar" id="templates"></div><div id="timeline" class="timeline"></div><div class="toolbar"><select id="new-section" style="flex:1"></select><button class="primary" onclick="addSection()">+ Add section</button><button onclick="addSection('Custom Section')">+ Custom block</button></div><div id="section-list"></div><hr class="divider"><h2>Structural tag library <span id="tag-stat" class="bigstat"></span></h2><div class="two"><input class="wide" id="tag-search" placeholder="Search tags: reversed, bass, choir, 16-bar…" oninput="renderTags()"><select id="tag-filter" onchange="renderTags()"></select></div><div class="toolbar"><label class="togglelabel"><input type="checkbox" id="selected-only" onchange="renderTags()"> Show only cues used in this track</label><span class="pill">Click + to insert into selected section</span></div><div id="tag-library"></div><div class="toolbar"><input id="custom-tag" style="flex:1" placeholder="Custom cue, e.g. transition-vocal chops"><button onclick="insertCustom()">+ Add custom</button></div></section>
+<main><div class="tabs"><button data-tab="structure" class="active" onclick="tab('structure')">01 · Structural tags</button><button data-tab="style" onclick="tab('style')">02 · Style prompt</button><button data-tab="lyrics" onclick="tab('lyrics')">Lyric generator</button><button data-tab="export" onclick="tab('export')">03 · Export & saved presets</button><button data-tab="image-music" onclick="tab('image-music')">Image to Music <span style="color:#70e7c9;font-size:11px">NEW</span></button><button data-tab="guide" onclick="tab('guide')">Reference guide</button></div>
+<div id="screen-structure" class="layout"><section class="panel"><h2>Structure composer <span class="badge">song timeline</span></h2><p class="hint">Choose a template, rearrange song sections, then add precise production/performance cues into your selected section. Use Lyric generator to draft a section or write the whole song.</p><div class="toolbar" id="templates"></div><div id="timeline" class="timeline"></div><div class="toolbar"><select id="new-section" style="flex:1"></select><button class="primary" onclick="addSection()">+ Add section</button><button onclick="addSection('Custom Section')">+ Custom block</button></div><div id="section-list"></div><hr class="divider"><h2>Structural tag library <span id="tag-stat" class="bigstat"></span></h2><div class="two"><input class="wide" id="tag-search" placeholder="Search tags: reversed, bass, choir, 16-bar…" oninput="renderTags()"><select id="tag-filter" onchange="renderTags()"></select></div><div class="toolbar"><label class="togglelabel"><input type="checkbox" id="selected-only" onchange="renderTags()"> Show only cues used in this track</label><span class="pill">Click + to insert into selected section</span></div><div id="tag-library"></div><div class="toolbar"><input id="custom-tag" style="flex:1" placeholder="Custom cue, e.g. transition-vocal chops"><button onclick="insertCustom()">+ Add custom</button></div></section>
 <aside class="panel sticky"><h2>Lyrics + Structure output</h2><p class="hint">Suno Lyrics field. Standard section labels and experimental cues are kept distinct; test advanced cues because interpretation varies by model.</p><div class="toolbar"><button class="primary" onclick="copyText('lyrics-out')">Copy structure</button><button onclick="downloadText('lyrics-out','suno-lyrics.txt')">Download TXT</button><button onclick="syncManualLyrics()">Import edits as block</button></div><textarea id="lyrics-out" class="out tall" oninput="count('lyrics-out','lyrics-metric',5000)"></textarea><div class="metric"><span id="lyrics-metric"></span><span>Lyrics ≤ 5,000</span></div><hr class="divider"><h3>Arrangement / production notes for Style</h3><textarea id="structure-notes" rows="4" placeholder="e.g. Every chorus returns with bigger trunk bass; final double drop; vocal chops in transitions only" oninput="persist()"></textarea><div class="toolbar"><button onclick="sendNotesToStyle()">Add notes to Style</button><button onclick="tab('style')">Go to style builder →</button></div><p class="notice">For best results, reserve section labels for arrangement and use a smaller number of highly specific production cues. A cue is guidance, not a guaranteed command.</p></aside></div>
 <div id="screen-style" class="layout hidden"><section class="panel"><h2>Full Style Prompt Builder <span class="badge">production-level controls</span></h2><p class="hint">Mix genre, tempo, character, arrangement, bass engineering, instruments, effects, mixing and mastering. Select ingredients from the extensive library; the prompt composer keeps your first choices highest priority.</p><div class="three"><div class="field"><label>Primary A</label><select id="primary-genre" onchange="composeStyle()"></select></div><div class="field"><label>Primary B</label><select id="primary-genre-b" onchange="composeStyle()"></select></div><div class="field"><label>Combined secondary / fusion</label><select id="secondary-genre" onchange="composeStyle()"></select></div><div class="field"><label>BPM</label><input type="number" id="tempo" min="30" max="300" placeholder="140" oninput="composeStyle()"></div><div class="field"><label>Key / scale</label><input id="tonality" placeholder="F minor / Phrygian" oninput="composeStyle()"></div><div class="field"><label>Time signature</label><select id="meter" onchange="composeStyle()"><option value="">Unspecified</option><option>4/4</option><option>3/4</option><option>6/8</option><option>5/4</option><option>7/8</option><option>12/8</option></select></div><div class="field"><label>Prompt voice</label><select id="prompt-mode" onchange="composeStyle()"><option value="brief">Detailed production brief</option><option value="compact">Compact tags/phrases</option></select></div></div><hr class="divider"><div class="toolbar" id="style-presets"></div><div class="two"><input id="style-search" placeholder="Search all style ingredients…" oninput="renderStyles()"><select id="style-filter" onchange="renderStyles()"></select><button type="button" id="instrumental-filter-btn" onclick="showInstrumentalIngredients()" title="Show only instrumental ingredients">🎹 Instrumental only</button></div><div class="toolbar"><label class="togglelabel"><input type="checkbox" id="only-chosen" onchange="renderStyles()"> Only selected</label><span class="pill" id="selection-counter"></span><button onclick="clearStyleSelections()">Clear ingredients</button></div><div id="style-library"></div><h3>Custom production direction</h3><textarea id="custom-style" rows="5" placeholder="Describe your arrangement arc, emotional character, precise bass behavior, or anything not captured above..." oninput="composeStyle()"></textarea></section>
 <aside class="panel sticky"><h2>Style of Music <span class="pill">≤ 1,000 characters</span></h2><div class="toolbar"><button class="primary" onclick="copyText('style-out')">Copy style</button><button onclick="downloadText('style-out','suno-style.txt')">Download TXT</button><button onclick="composeStyle()">Rebuild</button></div><textarea id="style-out" class="out" oninput="count('style-out','style-metric',1000)"></textarea><div class="metric"><span id="style-metric"></span><span id="style-omitted"></span></div><p class="hint">If the generator cannot fit all selections, it omits lower-priority ingredients rather than cutting words halfway through. The editor remains fully editable.</p><hr class="divider"><h3>Exclude Styles (separate Suno field)</h3><div class="cards"><label class="togglelabel"><input type="checkbox" id="exclude-screams" checked onchange="composeExclude()">Unrequested screaming</label><label class="togglelabel"><input type="checkbox" id="exclude-mud" checked onchange="composeExclude()">Muddy low end</label><label class="togglelabel"><input type="checkbox" id="exclude-talk" onchange="composeExclude()">Spoken intros</label><label class="togglelabel"><input type="checkbox" id="exclude-guitar" onchange="composeExclude()">Guitars</label><label class="togglelabel"><input type="checkbox" id="exclude-vocals" onchange="composeExclude()">Lead vocals</label></div><textarea id="exclusions" rows="3" placeholder="Additional exclusions can be added here..."></textarea><div class="toolbar"><button onclick="copyText('exclusions')">Copy exclusions</button></div><hr class="divider"><h3>Prompt audit</h3><div id="audit" class="audit"></div><div class="toolbar"><button onclick="tab('export')">Save / export →</button></div></aside></div>
+<div id="screen-lyrics" class="layout hidden">
+  <section class="panel">
+    <h2>Lyrical Hallucinations <span class="badge">Lyric generator</span></h2>
+    <p class="hint">Your song structure and style travel with the prompt. A plain text chat is enough.</p>
+    <details id="ly-help" class="cat">
+      <summary>Quick start for a local AI chat</summary>
+      <ol>
+        <li>Choose a song template in Structural tags and set your genre and tempo in Style prompt. The default arrangement works for a quick test.</li>
+        <li>Describe a scene and the voice telling it. Pick Ghostwriter for a new song or Co-writer for your own lines.</li>
+        <li>Choose Lite and Next unwritten section. Copy the prompt into your chat. The model only needs the text.</li>
+        <li>Paste the lyrics into Review lyrics. Edit the draft and choose Apply to song. Copy the updated prompt for the next section.</li>
+        <li>Use View song to check the finished arrangement. Export project saves your applied lyrics and settings.</li>
+      </ol>
+    </details>
+    <form id="ly-brief" onsubmit="return false">
+      <h3><label for="ly-story">What happens in the song?</label></h3>
+      <textarea id="ly-story" rows="4" placeholder="I missed the last bus on purpose. My suitcase is packed, but I keep finding reasons to stay."></textarea>
+      <div class="field"><label for="ly-voice">Narrator and delivery</label>
+        <input id="ly-voice" placeholder="First person, half laughing, trying to sound certain">
+      </div>
+      <div class="mh-fields">
+        <div class="field"><label for="ly-mode">Writing mode</label><select id="ly-mode">
+          <option>Co-writer</option><option>Ghostwriter</option><option>Editor</option>
+        </select></div>
+        <div class="field"><label for="ly-depth">Prompt detail</label><select id="ly-depth">
+          <option>Lite</option><option selected>Standard</option><option>Advanced</option>
+        </select></div>
+      </div>
+      <p class="hint" id="ly-mode-help"></p>
+      <div class="row"><label><input type="checkbox" id="ly-lock" checked> Keep my existing lines verbatim</label></div>
+      <div class="field"><label for="ly-freedom">Creative freedom <output id="ly-level"></output></label>
+        <input id="ly-freedom" type="range" min="0" max="100" value="50">
+      </div>
+      <details class="cat">
+        <summary>Rhyme, flow and language</summary>
+        <div class="mh-fields ly-more">
+          <div class="field"><label for="ly-rhyme">Rhyme</label><select id="ly-rhyme">
+            <option>Natural</option><option>Loose slant rhymes</option><option>Paired end rhymes (AABB)</option><option>Alternating (ABAB)</option><option>Internal and multisyllabic</option><option>Free verse</option>
+          </select></div>
+          <div class="field"><label for="ly-flow">Cadence</label><select id="ly-flow">
+            <option>Follow the music</option><option>Conversational</option><option>Behind the beat</option><option>Syncopated</option><option>Double time</option><option>Half time</option>
+          </select></div>
+          <div class="field"><label for="ly-density">Syllables per line</label><select id="ly-density">
+            <option>Adapt to tempo</option><option>4 to 7</option><option>8 to 11</option><option>12 to 16</option><option>16 or more</option>
+          </select></div>
+          <div class="field"><label for="ly-register">Language</label><select id="ly-register">
+            <option>Follow the brief</option><option>Clean</option><option>Explicit language allowed</option>
+          </select></div>
+          <div class="field"><label for="ly-avoid">Words or phrases to avoid</label><input id="ly-avoid" placeholder="e.g. rise from the ashes"></div>
+          <label class="togglelabel"><input id="ly-review" type="checkbox" checked> Review and revise before answering</label>
+        </div>
+      </details>
+    </form>
+    <hr class="divider">
+    <h3>Choose sections to write</h3>
+    <div class="toolbar">
+      <select id="ly-chooser" aria-label="Write just one section"></select>
+      <button id="ly-all" class="mini">All vocal sections</button>
+      <button id="ly-next" class="mini">Next unwritten section</button>
+      <button class="mini" onclick="tab('structure')">Edit structure</button>
+      <button class="mini" onclick="tab('style')">Edit style</button>
+    </div>
+    <div id="ly-sections" class="cards" aria-label="Song sections"></div>
+    <p class="hint">Select a single section to rewrite it. Lite shortens style and context. For smaller models, choose Lite and Next unwritten section. Start with the hook, then apply each reply before continuing.</p>
+    <p class="notice" id="ly-summary"></p>
+  </section>
+  <aside class="panel sticky">
+    <h2>Songwriting prompt</h2>
+    <p class="hint">Copy this into any AI chat. The model needs no links, web access or tools.</p>
+    <div class="toolbar">
+      <button class="primary" id="ly-copy">Copy prompt</button>
+      <button id="ly-download">Download TXT</button>
+      <span class="meter" id="ly-count"></span>
+    </div>
+    <textarea readonly class="out" id="ly-prompt" aria-label="Songwriting prompt"></textarea>
+    <details class="cat" id="ly-local">
+      <summary>Generate with a local model</summary>
+      <div class="ly-more">
+        <p class="hint">Optional. Only Generate sends the prompt above to a server on this computer. Use an OpenAI-compatible chat completions endpoint that permits this page. No credentials are sent.</p>
+        <div class="field"><label for="ly-url">Local endpoint</label><input type="url" id="ly-url" value="http://127.0.0.1:1234/v1/chat/completions"></div>
+        <div class="field"><label for="ly-model">Model ID</label><input id="ly-model" placeholder="Name of your loaded model"></div>
+        <div class="toolbar"><button id="ly-generate" class="primary">Generate lyrics</button><button id="ly-stop" disabled>Cancel</button></div>
+        <p id="ly-connection" class="hint" role="status"></p>
+      </div>
+    </details>
+    <h3><label for="ly-reply">Review lyrics</label></h3>
+    <textarea id="ly-reply" class="out" placeholder="Paste the reply here. Keep the numbered headings for multiple sections. A single section can be plain lyrics."></textarea>
+    <p id="ly-check" role="status" class="hint"></p>
+    <div class="toolbar">
+      <button id="ly-apply" class="primary" disabled>Apply to song</button>
+      <button id="ly-undo" disabled>Undo</button>
+      <button id="ly-clear">Clear reply</button>
+    </div>
+    <div class="toolbar"><button onclick="tab('structure')">View song</button><button onclick="tab('export')">Export song</button></div>
+  </aside>
+</div>
 <div id="screen-export" class="layout hidden"><section class="panel"><h2>Your project & presets</h2><p class="hint">Presets save your structure, style selections and project settings in this browser. Export JSON for a backup you can move between computers.</p><div class="toolbar"><input id="preset-name" placeholder="Preset name" style="flex:1"><button class="primary" onclick="savePreset()">Save preset</button></div><div id="saved-presets"></div><hr class="divider"><h3>One-click exports</h3><div class="toolbar"><button onclick="copyBundle()">Copy full Suno bundle</button><button onclick="downloadBundle()">Download bundle .txt</button><button onclick="exportProject()">Backup project .json</button></div><h3>How copy fields map to Suno</h3><p class="notice">Style → Style of Music. Lyrics + Structure → Lyrics. Exclude Styles → Exclude (when available). The three output areas are independent so you can copy only what you need.</p></section><aside class="panel"><h2>Bundle preview</h2><textarea id="bundle-preview" class="out tall" readonly></textarea><button class="primary" onclick="copyBundle()">Copy bundle</button></aside></div>
 
 <div id="screen-image-music" class="layout hidden">
@@ -123,7 +232,7 @@ const $=x=>document.getElementById(x);const escapeHtml=x=>String(x??'').replace(
 const templates={rap:[['Intro','8 bars, sparse drums'],['Verse 1','controlled gritty rhythmic rap'],['Pre-Chorus','rising tension'],['Chorus','anthemic hook, layered doubles'],['Verse 2','new percussion movement'],['Chorus','full bass return'],['Verse 3','final lyrical escalation'],['Bridge','half-time breakdown'],['Final Chorus','maximum energy'],['Outro','instrumental fade']],crunk:[['Intro','16 bars, 90s bass competition test tone'],['Verse 1','crunk drums, controlled rhythmic rap'],['Build-Up','8 bars, reverse vocal swells'],['Drop','FM growl bass, 808 trunk sub'],['Verse 2','half-time crunk rap'],['Build-Up','snare rush and chopped whisper'],['Double Drop','bass stabs alternating with sub'],['Bridge','drums mute, sub pulse only'],['Final Chorus','full bass and gang response'],['Outro','bass decays to silence']],gothic:[['Intro','Gregorian chant, distant cathedral bells'],['Verse 1','dry rap, pipe organ undercurrent'],['Pre-Chorus','choral crescendo'],['Chorus','massive male choir and cinematic drums'],['Verse 2','ominous orchestral textures'],['Bridge','whisper and reverberant chanting'],['Final Chorus','full orchestral climax'],['Outro','chant and organ fade']],instrumental:[['Instrumental Intro','16 bars, sparse piano motif'],['Instrumental Verse','16 bars, orchestral drums'],['Instrumental Chorus','broad string melody'],['Instrumental Verse','new brass accents'],['Breakdown','half-time drums, 8 bars'],['Final Chorus','full orchestral return'],['Instrumental Outro','fading solo piano']],worship:[['Intro','soft sacred organ and chimes'],['Verse 1','intimate devotional vocal'],['Chorus','expansive congregational harmony'],['Verse 2','more layered accompaniment'],['Bridge','choir response'],['Final Chorus','full worship ensemble'],['Outro','peaceful organ sustain']]};
 const styleRecipes={crunk:{genre:'Crunkstep',fusion:'crunk × dubstep',bpm:'140',key:'F minor',picks:['controlled gritty rhythmic male rap','90s bass competition low end','crunk clap and snare','modulated FM growls','chest-rattling sub bass','trap hi-hat rolls','call-and-response bass stabs','reversed vocal transitions','mono-compatible sub frequencies'],detail:'Trunk-rattling 90s bass competition pressure fused with modern growling dubstep, crunk verse bounce, reverse vocal swells into a final double-drop. No untagged screams.'},choir:{genre:'Horrorcore trap',fusion:'horrorcore × Gregorian choir',bpm:'78',key:'D minor',picks:['Gregorian male choir','pipe organ','deep resonant baritone','dissonant orchestral strings','cathedral-scale dread','controlled gritty rhythmic male rap','cathedral convolution reverb'],detail:'Keep the rap dry and distinct, use distant liturgical chant and foreboding organ as a soundscape; choir rises at each chorus.'},orchestra:{genre:'Dark orchestral hip-hop',fusion:'orchestral × trap',bpm:'140',key:'D minor',picks:['ominous minor-key piano','dissonant orchestral strings','cinematic orchestral','low brass swells','wide synths with mono low end','contrasting halftime bridge'],detail:'Sixteen-bar instrumental intro, sweeping sections, halftime bridge, and fading solo piano outro. No lead vocals.'},rock:{genre:'Nu metal',fusion:'rap metal',bpm:'105',key:'E minor',picks:['palm-muted guitars','controlled gritty rhythmic rap','tight acoustic drums','dense wall of guitars','call-and-response verses','preserved musical dynamics'],detail:'Rhythmic dry rap verses over tight palm-muted guitars; soaring sung chorus; controlled intensity with no random screaming.'}};
 let sections=[],selected=0,picks=new Set(),presets={},manualOutput=false;
-function section(t,c='',lyrics='',tags=[],ingredients=[],flavor='Auto'){return{t,c,lyrics,tags,ingredients,flavor}}function tab(n){document.querySelectorAll('[id^="screen-"]').forEach(e=>e.classList.toggle('hidden',e.id!=='screen-'+n));document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===n));if(n==='export')bundle();window.scrollTo({top:0,behavior:'instant'})}
+function section(t,c='',lyrics='',tags=[],ingredients=[],flavor='Auto'){return{t,c,lyrics,tags,ingredients,flavor}}function tab(n){document.querySelectorAll('[id^="screen-"]').forEach(e=>e.classList.toggle('hidden',e.id!=='screen-'+n));document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===n));if(n==='export')bundle();if(n==='lyrics')lyricWriter.show();window.scrollTo({top:0,behavior:'instant'})}
 function selectTemplate(k){sections=(templates[k]||[]).map(x=>section(x[0],x[1]));selected=0;renderSections();persist()}
 function addSection(t){sections.push(section(t||$('new-section').value||'Verse'));selected=sections.length-1;renderSections();persist()}
 function editSection(i,k,val){sections[i][k]=val;refreshLyrics();persist()}
@@ -164,7 +273,7 @@ function sectionIngredientsUI(s,i){let combos=ingredientSuggestions(i);return `<
 function renderSections(){let el=$('section-list');el.innerHTML=sections.map((s,i)=>`<div class="section ${i===selected?'sel':''}"><div class="bar"><button class="mini ${i===selected?'active':''}" onclick="selectSection(${i})">${i===selected?'● Selected':'○ Select'}</button><b>${i+1}. ${escapeHtml(s.t)}</b><button class="mini" onclick="step(${i},-1)" title="Move up">↑</button><button class="mini" onclick="step(${i},1)" title="Move down">↓</button><button class="mini" onclick="duplicate(${i})">Copy</button><button class="mini warn" onclick="removeSection(${i})" title="Delete this song section">✕ Remove section</button></div><div class="line"><input value="${escapeHtml(s.t)}" aria-label="Section name" placeholder="Section name" oninput="editSection(${i},'t',this.value)"><input value="${escapeHtml(s.c)}" class="section-direction" aria-label="Performance direction" placeholder="Section directions, bars, textures..." oninput="editSection(${i},'c',this.value)"></div><div class="tags">${s.tags.length?s.tags.map((x,j)=>`<button class="mini" onclick="removeCue(${i},${j})">[${escapeHtml(x)}] ×</button>`).join(' '):'Select tags below to add them here'}</div>${sectionIngredientsUI(s,i)}<textarea placeholder="Your lyrics for this section (leave empty for instrumental parts)" oninput="editSection(${i},'lyrics',this.value)">${escapeHtml(s.lyrics)}</textarea></div>`).join('')||'<div class="notice">No sections yet. Load a template or add your first section.</div>';$('timeline').innerHTML=sections.map((s,i)=>`<button class="${i===selected?'active':''}" onclick="selectSection(${i})">${i+1} · ${escapeHtml(s.t)}</button>`).join('');if(sections[selected])renderIngredientOptions(selected);refreshLyrics()}
 $('section-list').addEventListener('click',e=>{let b=e.target.closest('[data-ingredient]');if(b){addSectionIngredient(+b.dataset.si,b.dataset.ingredient)}});
 
-function refreshLyrics(){if(manualOutput)return;$('lyrics-out').value=sections.map(s=>`[${s.t||'Section'}${s.c?' - '+s.c:''}]${s.tags.length?'\n'+s.tags.map(t=>'['+t+']').join('\n'):''}${s.ingredients?.length?'\n['+s.ingredients.join('; ')+']':''}${s.lyrics.trim()?'\n'+s.lyrics.trim():''}`).join('\n\n');count('lyrics-out','lyrics-metric',5000)}
+function formatSong(parts){return parts.map(s=>`[${s.t||'Section'}${s.c?' - '+s.c:''}]${s.tags.length?'\n'+s.tags.map(t=>'['+t+']').join('\n'):''}${s.ingredients?.length?'\n['+s.ingredients.join('; ')+']':''}${s.lyrics.trim()?'\n'+s.lyrics.trim():''}`).join('\n\n')}function refreshLyrics(){if(manualOutput)return;$('lyrics-out').value=formatSong(sections);count('lyrics-out','lyrics-metric',5000)}
 function syncManualLyrics(){sections=[section('Custom Text','',$('lyrics-out').value)];manualOutput=false;selected=0;renderSections();persist();toast('Manual output imported as one custom block')}
 function addCue(t){if(!sections.length)addSection('Intro');sections[selected].tags.push(t);renderSections();persist();toast('Tag inserted into selected section')}
 function insertCustom(){let v=$('custom-tag').value.trim().replace(/^\[/,'').replace(/\]$/,'');if(v){addCue(v);$('custom-tag').value=''}}
@@ -185,17 +294,352 @@ function bundle(){let str='STYLE OF MUSIC\n'+$('style-out').value+'\n\nLYRICS / 
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1700)}
 async function clipboard(s){try{await navigator.clipboard.writeText(s);toast('Copied to clipboard')}catch(e){const t=document.createElement('textarea');document.body.append(t);t.value=s;t.select();document.execCommand('copy');t.remove();toast('Copy attempted; check clipboard')}}function copyText(id){clipboard($(id).value)}function copyBundle(){clipboard(bundle())}
 function downloadRaw(content,name,type='text/plain'){let u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function downloadText(id,name){downloadRaw($(id).value,name)}function downloadBundle(){downloadRaw(bundle(),'suno-prompt-bundle.txt')}
-const controlIds=['primary-genre','primary-genre-b','secondary-genre','tempo','tonality','meter','prompt-mode','custom-style','structure-notes','exclude-screams','exclude-mud','exclude-talk','exclude-guitar','exclude-vocals'];function snapshot(){let inputs={};controlIds.forEach(id=>inputs[id]=$(id).type==='checkbox'?$(id).checked:$(id).value);return{sections,picks:[...picks],inputs,lyricsManual:$('lyrics-out').value,styleManual:$('style-out').value,excludeManual:$('exclusions').value,version:2}}function restore(d){sections=Array.isArray(d.sections)?d.sections:[];sections=sections.map(s=>section(s.t||s.tag||'Verse',s.c??s.cue??'',s.lyrics||'',s.tags??s.extra??[],s.ingredients??[],s.flavor??'Auto'));picks=new Set(d.picks||d.chosen||[]);for(let[id,v]of Object.entries(d.inputs||{})){if($(id)){if($(id).type==='checkbox')$(id).checked=v;else $(id).value=v}}manualOutput=false;renderSections();renderStyles();composeStyle();if(d.lyricsManual&&d.lyricsManual!==$('lyrics-out').value)$('lyrics-out').value=d.lyricsManual;if(d.styleManual&&d.styleManual!==$('style-out').value)$('style-out').value=d.styleManual;if(d.excludeManual&&d.excludeManual!==$('exclusions').value)$('exclusions').value=d.excludeManual;count('lyrics-out','lyrics-metric',5000);count('style-out','style-metric',1000)}
+const controlIds=['primary-genre','primary-genre-b','secondary-genre','tempo','tonality','meter','prompt-mode','custom-style','structure-notes','exclude-screams','exclude-mud','exclude-talk','exclude-guitar','exclude-vocals'];function snapshot(){let inputs={};controlIds.forEach(id=>inputs[id]=$(id).type==='checkbox'?$(id).checked:$(id).value);return{sections,lyricBrief:lyricWriter.settings(),picks:[...picks],inputs,lyricsManual:$('lyrics-out').value,styleManual:$('style-out').value,excludeManual:$('exclusions').value,version:2}}function restore(d){lyricWriter.reset(d.lyricBrief);sections=Array.isArray(d.sections)?d.sections:[];sections=sections.map(s=>section(s.t||s.tag||'Verse',s.c??s.cue??'',s.lyrics||'',s.tags??s.extra??[],s.ingredients??[],s.flavor??'Auto'));picks=new Set(d.picks||d.chosen||[]);for(let[id,v]of Object.entries(d.inputs||{})){if(controlIds.includes(id)&&$(id)){if($(id).type==='checkbox')$(id).checked=v;else $(id).value=v}}manualOutput=false;renderSections();renderStyles();composeStyle();if(d.lyricsManual&&d.lyricsManual!==$('lyrics-out').value)$('lyrics-out').value=d.lyricsManual;if(d.styleManual&&d.styleManual!==$('style-out').value)$('style-out').value=d.styleManual;if(d.excludeManual&&d.excludeManual!==$('exclusions').value)$('exclusions').value=d.excludeManual;count('lyrics-out','lyrics-metric',5000);count('style-out','style-metric',1000)}
 function persist(){try{localStorage.setItem('dmh-suno-architect-v2',JSON.stringify(snapshot()))}catch(e){}}
 function exportProject(){downloadRaw(JSON.stringify(snapshot(),null,2),'DaMadHattah-Suno-Architect-project.json','application/json')}
-function importProject(ev){let f=ev.target.files?.[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.sections))throw Error('No sections field');restore(d);persist();toast('Project imported')}catch(e){alert('Could not import project: '+e.message)}};r.readAsText(f);ev.target.value=''}
+function importProject(ev){let f=ev.target.files?.[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.sections))throw Error('No sections field');restore(d);persist();if(!$('screen-lyrics').classList.contains('hidden'))lyricWriter.show();toast('Project imported')}catch(e){alert('Could not import project: '+e.message)}};r.readAsText(f);ev.target.value=''}
 function savePreset(){let name=$('preset-name').value.trim();if(!name)return alert('Enter a preset name');presets[name]=snapshot();try{localStorage.setItem('dmh-suno-presets-v2',JSON.stringify(presets))}catch(e){}renderPresets();$('preset-name').value='';toast('Preset saved')}
 function loadSaved(k){restore(presets[k]);persist();tab('structure');toast('Preset loaded')}
 function deleteSaved(k){if(!confirm('Delete preset "'+k+'"?'))return;delete presets[k];localStorage.setItem('dmh-suno-presets-v2',JSON.stringify(presets));renderPresets()}
 function renderPresets(){$('saved-presets').innerHTML=Object.keys(presets).map((n,i)=>`<div class="section bar"><b>${escapeHtml(n)}</b><button class="mini" data-load="${escapeHtml(n)}">Load</button><button class="mini" data-delete="${escapeHtml(n)}">Delete</button></div>`).join('')||'<p class="hint">No saved presets yet.</p>'}
 $('saved-presets').addEventListener('click',e=>{let a=e.target.closest('[data-load]'),b=e.target.closest('[data-delete]');if(a)loadSaved(a.dataset.load);if(b)deleteSaved(b.dataset.delete)});
-function resetProject(){if(!confirm('Reset the current structure and style? Saved presets will be kept.'))return;localStorage.removeItem('dmh-suno-architect-v2');sections=[];picks.clear();controlIds.forEach(id=>{if($(id).type==='checkbox')$(id).checked=id==='exclude-screams'||id==='exclude-mud';else $(id).value=''});$('meter').value='';$('prompt-mode').value='brief';selectTemplate('rap');renderStyles();composeStyle();tab('structure')}
+function resetProject(){if(!confirm('Reset the current structure and style? Saved presets will be kept.'))return;localStorage.removeItem('dmh-suno-architect-v2');lyricWriter.reset();sections=[];picks.clear();controlIds.forEach(id=>{if($(id).type==='checkbox')$(id).checked=id==='exclude-screams'||id==='exclude-mud';else $(id).value=''});$('meter').value='';$('prompt-mode').value='brief';selectTemplate('rap');renderStyles();composeStyle();tab('structure')}
 function init(){let sec=Object.values(LIB.tags['Song sections']);$('new-section').innerHTML=sec.map(v=>`<option>${escapeHtml(v)}</option>`).join('');for(let [id,key]of [['primary-genre','Genre foundations'],['primary-genre-b','Genre foundations'],['secondary-genre','Genre fusion']]){$(id).innerHTML='<option value="">Unspecified</option>'+LIB.styles[key].map(v=>`<option>${escapeHtml(v)}</option>`).join('');if(id==='secondary-genre')$(id).insertAdjacentHTML('afterbegin','<option value="__auto__">Auto: combine Primary A + B</option>')}for(let id of ['tag-filter','style-filter']){$(id).innerHTML='<option value="">All categories</option>'+Object.keys(id==='tag-filter'?LIB.tags:LIB.styles).filter(c=>id==='tag-filter'||!['Genre foundations','Genre fusion'].includes(c)).map(v=>`<option>${escapeHtml(v)}</option>`).join('')}$('templates').innerHTML=Object.entries({rap:'3-verse rap',crunk:'Crunk-step',gothic:'Gregorian horrorcore',instrumental:'Cinematic instrumental',worship:'Praise & choir'}).map(([k,v])=>`<button onclick="selectTemplate('${k}')">${v}</button>`).join('');$('style-presets').innerHTML=Object.entries({crunk:'Crunk-step & trunk bass',choir:'Horrorcore Gregorian',orchestra:'Cinematic hip-hop',rock:'Controlled rap-metal'}).map(([k,v])=>`<button onclick="loadRecipe('${k}')">${v}</button>`).join('');$('tag-stat').textContent=tagCount.toLocaleString()+'+';$('tag-search').placeholder='Search '+tagCount+' tags...';$('style-search').placeholder='Search '+styleCount+' ingredients...';try{presets=JSON.parse(localStorage.getItem('dmh-suno-presets-v2')||'{}');let d=JSON.parse(localStorage.getItem('dmh-suno-architect-v2')||'null');if(d){restore(d);if(!Object.prototype.hasOwnProperty.call(d.inputs||{},'primary-genre-b'))$('primary-genre-b').value=''}else{sections=templates.rap.map(x=>section(...x));renderSections();loadRecipe('crunk')}}catch(e){sections=templates.rap.map(x=>section(...x));renderSections();loadRecipe('crunk')}renderTags();renderStyles();renderPresets();bundle()}
+
+// Lyrical Hallucinations. Only the brief is stored in a project.
+// Drafts stay separate from the song until validation and an explicit Apply.
+const lyricWriter = (() => {
+  const el = name => $('ly-' + name);
+  const value = name => el(name).value.trim();
+  const fields = Array.from(el('brief').querySelectorAll('input,textarea,select'));
+  const settings = () => Object.fromEntries(fields.map(f =>
+    [f.id, f.type === 'checkbox' ? f.checked : f.value]));
+  const modes = {
+    'Co-writer': 'Build on the supplied lines and fill gaps in the same voice.',
+    'Ghostwriter': 'Create original lyrics from the brief. Invent details that make the scene distinctive.',
+    'Editor': 'Revise the supplied draft for clarity, stress and flow. Keep its meaning and point of view.'
+  };
+  let targets = new Set(), lastSong, undo, inFlight, draftKey, sequential = false;
+  const songKey = () => JSON.stringify(sections);
+  const title = i => (sections[i].t || 'Section').replace(/[\[\]\r\n]/g,' ').trim() || 'Section';
+  const heading = i => '[' + (i+1) + '. ' + title(i) + ']';
+  const indices = () => sections.map((_,i) => i).filter(i => targets.has(i));
+  const vocal = s => !!s.lyrics.trim() || !(/\b(instrumental|no vocals?|solo)\b/i.test([s.t,s.c,...s.tags].join(' ')) ||
+    (/\b(drop|breakdown|break|interlude)\b/i.test(s.t) && !/vocal|sing|speak|spoken|rap|chant|whisper/i.test(s.c)));
+  function defaultTargets(){
+    targets = new Set(sections.map((s,i) => i).filter(i => vocal(sections[i]) &&
+      (value('mode') !== 'Editor' || sections[i].lyrics.trim())));
+    sequential = false;
+  }
+  function nextTarget(){
+    const empty = sections.map((_,i) => i).filter(i => vocal(sections[i]) && !sections[i].lyrics.trim());
+    const hasHook = sections.some((s,i) => s.lyrics.trim() && /^(?:hook|chorus|refrain)\b/i.test(title(i)));
+    const hook = hasHook ? undefined : empty.find(i => /^(?:hook|chorus|refrain)\b/i.test(title(i)));
+    const verse = empty.find(i => /verse/i.test(title(i)));
+    targets = new Set(empty.length ? [hook ?? verse ?? empty[0]] : []);
+    sequential = true;
+  }
+  function reset(data = {}){
+    inFlight?.abort();
+    el('brief').reset();
+    for (const f of fields) {
+      const v = data?.[f.id];
+      if(f.type === 'checkbox') {
+        if(typeof v === 'boolean') f.checked = v;
+      } else if(typeof v === 'string' && (!f.options || Array.from(f.options).some(o => o.value === v))) {
+        f.value = v;
+      }
+    }
+    undo = draftKey = lastSong = null;
+    el('reply').value = el('connection').textContent = '';
+    defaultTargets();
+  }
+  function show(){
+    if(songKey() !== lastSong){
+      defaultTargets();
+      lastSong = songKey();
+    }
+    refresh();
+  }
+  function drawTargets(){
+    const chosen = indices();
+    el('chooser').replaceChildren(new Option('Choose one section…',''), ...sections.map((s,i) => new Option(heading(i),String(i))));
+    el('chooser').value = chosen.length===1 ? String(chosen[0]) : '';
+    el('sections').replaceChildren(...sections.map((s,i) => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (targets.has(i) ? ' selected' : '');
+      b.setAttribute('aria-pressed',String(targets.has(i)));
+      b.textContent = (i+1) + ' · ' + title(i) + (s.lyrics.trim() ? ' ✓' : '');
+      b.title = s.lyrics.trim() ? 'Contains lyrics' : 'Empty section';
+      b.onclick = () => {
+        sequential = false;
+        if(targets.has(i)) targets.delete(i); else targets.add(i);
+        refresh();
+        el('sections').children[i]?.focus();
+      };
+      return b;
+    }));
+  }
+  function freedom(){
+    const n = Number(value('freedom'));
+    return n + '% · ' + (n < 25 ? 'Use only the events in the brief' :
+      n < 50 ? 'Add small sensory details' : n < 75 ? 'Invent details within the story' :
+      n < 95 ? 'Explore unusual imagery and a surprising turn' : 'Experiment freely with imagery and perspective');
+  }
+  function buildPrompt(ids, budget){
+    const lite = value('depth') === 'Lite', advanced = value('depth') === 'Advanced';
+    const locked = el('lock').checked;
+    const one = ids.length === 1;
+    const music = $('style-out').value.trim();
+    const shortMusic = [...new Set(music.split(/\.\s+/).filter((part,i)=>!i || /\b(vocals?|voice|rap|rhythm|sung|chant|delivery|whisper|beat|bpm)\b/i.test(part)))].join('. ');
+    const focus = one && /^(?:final )?(?:hook|chorus|refrain)\b/i.test(title(ids[0])) ?
+      'Make a hook people can repeat after one listen. If an earlier chorus exists, keep its central line.' :
+      one && /verse/i.test(title(ids[0])) ? 'Show what changes through one concrete action. Do not repeat the chorus.' :
+      one ? 'Give this section its own purpose in the story. Follow its performance cues.' :
+      'Show a concrete action. Advance the story in each verse. Make the hook easy to repeat.';
+    const lines = [
+      (one ? 'Write only ' + heading(ids[0]) + '. ' : 'Write original lyrics for the requested sections only. ') + modes[value('mode')],
+      'Story: ' + (value('story') || 'Infer a subject from the song, or choose a specific everyday conflict.'),
+      value('voice') && 'Voice: ' + value('voice'),
+      'Creative freedom: ' + freedom() + '.',
+      music && 'Music: ' + (lite ? shortMusic : music),
+      $('exclusions').value.trim() && 'Avoid in performance: ' + $('exclusions').value.trim(),
+      $('structure-notes').value.trim() && 'Arrangement: ' + $('structure-notes').value.trim(),
+      'Rhyme: ' + value('rhyme') + '. Cadence: ' + value('flow') + '. Syllables per line: ' + value('density') + '. Language: ' + value('register') + '.',
+      value('avoid') && 'Avoid these words or phrases in new lines: ' + value('avoid'),
+      focus,
+      !lite && 'Use the narrator’s vocabulary. Put stressed words on strong beats and allow breath at phrase ends. Prefer a natural near rhyme to a forced one. Keep returning hooks recognizable.',
+      advanced && 'Plan the emotional turn privately. Let an object or gesture introduced early gain a second meaning later. Give the bridge a new angle. Vary internal rhymes and line lengths while keeping repeated sections singable to the same melody.',
+      el('review').checked && lite && 'Silently fix clichés, forced rhymes and awkward phrasing before replying.',
+      el('review').checked && !lite && 'Before replying, silently revise for voice, cadence, continuity and a memorable hook. Remove filler, clichés, forced rhymes and accidental repetition.',
+      locked && ids.some(i=>sections[i].lyrics.trim()) && 'Keep every existing line in its original section exactly as written and in order. You may add lines around it.',
+      !(lite && one) && 'Song order: ' + sections.map((_,i)=>heading(i)).join(' ')
+    ];
+    const context = sections.flatMap((s,i) => {
+      if(targets.has(i) || !s.lyrics.trim()) return [];
+      let lyric = s.lyrics.trim();
+      if(lite && lyric.length > 170 && !/hook|chorus|refrain/i.test(s.t))
+        lyric = '…' + lyric.slice(-170);
+      return [heading(i) + '\n' + lyric];
+    });
+    if(lite && one && context.length){
+      const hook = context.find(t => /^\[\d+\. (?:chorus|hook|refrain)/i.test(t));
+      const excerpts = [...new Set([hook, ...context.slice(-2)])].filter(Boolean);
+      context.splice(0,context.length,...excerpts.map(t => t.slice(0,260)));
+    }
+    if(context.length) lines.push('Other lyrics for context only. Do not output these sections:',...context);
+    lines.push('Requested sections and directions:');
+    for(const i of ids){
+      const s = sections[i];
+      const cues = [s.c,...s.tags,...s.ingredients].filter(Boolean).join(', ');
+      lines.push(heading(i) + (cues ? ' ' + cues : ''),s.lyrics.trim());
+    }
+    if(one) lines.push('Return just the lyrics for ' + heading(ids[0]) + ', without a heading or commentary. Keep it concise.' + (budget<1000 ? ' Limit additions to ' + budget + ' characters.' : ''));
+    else lines.push('Return only the headings below, each followed by its complete lyrics. No directions, commentary or Markdown. Keep new text within ' + budget + ' characters including spaces and line breaks. The full Suno song must fit 5,000 characters.', ...ids.map(heading));
+    return lines.filter(Boolean).join('\n');
+  }
+  function problem(ids){
+    if(!sections.length) return 'Add sections in Structural tags first.';
+    if(!ids.length) return sequential ? 'No unwritten vocal sections left. Select any section to revise it.' : 'Select at least one section to write.';
+    if($('lyrics-out').value !== formatSong(sections))
+      return 'Your manual output differs from the sections. Save those edits in Structural tags before writing.';
+    if($('exclude-vocals').checked || /(?:^|[,;\n])\s*(?:(?:lead|all) )?vocals\s*(?:$|[,;\n])/i.test($('exclusions').value))
+      return 'Vocals are excluded. Update the exclusions in Style prompt first.';
+    if(value('mode') === 'Editor' && ids.some(i=>!sections[i].lyrics.trim()))
+      return 'Editor needs lyrics in each selected section. Select a draft or use Co-writer.';
+    if(value('mode') === 'Editor' && el('lock').checked)
+      return 'Editor needs permission to change lines. Uncheck the verbatim lock or choose Co-writer to add new lines.';
+    return '';
+  }
+  function currentKey(){return JSON.stringify([songKey(),indices()])}
+  function parseReply(ids){
+    const raw = value('reply').replace(/^```(?:text|plaintext|lyrics)?[ \t]*\n/i,'').replace(/\n```$/,'').trim();
+    const chunks = [], clean = t => t.trim().toLowerCase();
+    for(const line of raw.split('\n')){
+      const match = line.trim().match(/^\[([^\[\]]+)\]$/);
+      if(match){
+        const i = ids[chunks.length];
+        if(i === undefined || (clean(line)!==clean(heading(i)) && clean(match[1])!==clean(title(i))))
+          throw Error('Unexpected heading ' + line.trim() + '. Expected ' + (i===undefined ? 'no more headings.' : heading(i) + '.'));
+        chunks.push([]);
+      } else {
+        if(!chunks.length && !line.trim()) continue;
+        if(!chunks.length && ids.length === 1) chunks.push([]);
+        if(!chunks.length) throw Error('Start the reply with ' + heading(ids[0]) + ' and remove introductory text.');
+        chunks[chunks.length-1].push(line);
+      }
+    }
+    if(chunks.length!==ids.length) throw Error('Missing ' + heading(ids[chunks.length]) + '. Keep all requested headings in order.');
+    const updated = sections.slice();
+    ids.forEach((i,k) => {
+      const lyrics = chunks[k].join('\n').trim();
+      if(!lyrics) throw Error('Missing lyrics for ' + heading(i) + '.');
+      if(el('lock').checked){
+        const actual = lyrics.split('\n');
+        let start=0;
+        for(const original of sections[i].lyrics.trim().split('\n').filter(line=>line.trim())){
+          const found = actual.indexOf(original,start);
+          if(found<0) throw Error('Restore the locked line in ' + heading(i) + ' · ' + original);
+          start=found+1;
+        }
+      }
+      updated[i] = {...sections[i],lyrics};
+    });
+    return updated;
+  }
+  function check(){
+    const ids = indices(), status = el('check');
+    el('apply').disabled = true;
+    status.classList.remove('bad');
+    if(!value('reply')) {
+      status.textContent = 'Your song stays unchanged until you apply a reply.';
+      return;
+    }
+    try{
+      const error = problem(ids);
+      if(error) throw Error(error);
+      if(draftKey && draftKey !== currentKey()) throw Error('The song or selected sections changed. Restore the selection or clear this reply before writing again.');
+      const updated = parseReply(ids);
+      const size = formatSong(updated).length;
+      if(size>5000) throw Error('Full song is ' + (size-5000) + ' characters over 5,000. Shorten the draft.');
+      status.textContent = 'Full song · ' + size.toLocaleString() + ' / 5,000 characters. Apply to ' + ids.map(heading).join(' ') + '.';
+      el('apply').disabled = !!inFlight;
+      return updated;
+    } catch(error) {
+      status.textContent = error.message;
+      status.classList.add('bad');
+    }
+  }
+  function refresh(redraw=true){
+    if(redraw) drawTargets();
+    const ids = indices();
+    el('level').textContent = freedom();
+    el('mode-help').textContent = modes[value('mode')];
+    el('next').disabled = value('mode') === 'Editor';
+    const empty = sections.map((s,i) => targets.has(i) ? {...s,lyrics:''} : s);
+    const fixed = el('lock').checked ? formatSong(sections).length : formatSong(empty).length;
+    const budget = 5000 - fixed - ids.filter(i=>!el('lock').checked || !sections[i].lyrics.trim()).length;
+    const error = problem(ids) || (budget <= 0 ? 'There is no room for new lyrics. Shorten the song or select fewer sections.' : '');
+    const prompt = error ? '' : buildPrompt(ids, budget);
+    el('prompt').value = prompt;
+    el('prompt').placeholder = error;
+    el('copy').disabled = el('download').disabled = !prompt;
+    el('generate').disabled = !prompt || !!inFlight;
+    el('stop').disabled = !inFlight;
+    el('undo').disabled = !undo || undo.after !== songKey() || $('lyrics-out').value !== formatSong(sections) || !!inFlight || !!value('reply');
+    el('count').textContent = prompt ? prompt.length.toLocaleString() + ' characters' : '';
+    el('summary').textContent = error || ids.length + ' of ' + sections.length + ' selected · ' + budget.toLocaleString() + ' characters available for new lyrics. ' +
+      (sequential ? 'Now writing ' + heading(ids[0]) + '. The next section will be selected after you apply.' : 'Only selected sections will change.');
+    check();
+  }
+  function apply(){
+    const updated = check();
+    if(!updated || inFlight) return;
+    undo = {before: sections, after: JSON.stringify(updated), ids: indices(), sequential};
+    sections = updated;
+    manualOutput = false;
+    renderSections();
+    persist();
+    el('reply').value = '';
+    draftKey = null;
+    lastSong = songKey();
+    if(sequential) nextTarget();
+    refresh();
+    toast('Lyrics applied to the song');
+  }
+  function revert(){
+    if(!undo || undo.after !== songKey() || $('lyrics-out').value !== formatSong(sections) || inFlight || value('reply')) return;
+    el('reply').value = undo.ids.map(i=>heading(i)+'\n'+sections[i].lyrics).join('\n\n');
+    sections = undo.before;
+    targets = new Set(undo.ids);
+    sequential = undo.sequential;
+    undo = null;
+    lastSong = songKey();
+    draftKey = currentKey();
+    renderSections();
+    persist();
+    refresh();
+    toast('Song restored. The draft is back in Review lyrics.');
+  }
+  async function generate(){
+    const status = el('connection'), prompt = el('prompt').value, key = currentKey();
+    if(inFlight || !prompt) return;
+    if(value('reply')) {
+      status.textContent = 'Apply or clear your current reply before generating.';
+      return;
+    }
+    let url;
+    try { url = new URL(value('url')); } catch {}
+    if(!url || !['http:','https:'].includes(url.protocol) ||
+       !['localhost','127.0.0.1','[::1]'].includes(url.hostname) || url.username || url.password || url.search || url.hash ||
+       !/\/chat\/completions\/?$/.test(url.pathname)){
+      status.textContent = 'Use a localhost or 127.0.0.1 address ending in /chat/completions.';
+      return;
+    }
+    if(!value('model')) {
+      status.textContent = 'Enter the model ID from your local server.';
+      return;
+    }
+    const controller = inFlight = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(()=>{ timedOut=true; controller.abort(); },180000);
+    status.textContent = 'Waiting for your local model…';
+    refresh(false);
+    try{
+      const response = await fetch(url,{
+        method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit', redirect:'error',
+        referrerPolicy:'no-referrer', signal:controller.signal,
+        body:JSON.stringify({model:value('model'),stream:false,messages:[{role:'user',content:prompt}]})
+      });
+      if(!response.ok) throw Error('Local server returned HTTP ' + response.status + '. Check the endpoint and model ID.');
+      const data = await response.json();
+      const reply = data?.choices?.[0]?.message?.content;
+      if(typeof reply !== 'string' || !reply.trim()) throw Error('The server returned no chat text. Check its chat completions format.');
+      if(controller.signal.aborted) return;
+      if(key!==currentKey() || prompt!==el('prompt').value || value('reply')) {
+        status.textContent = 'The song, prompt or reply changed while generating. Your work was kept. Generate again for the current prompt.';
+        return;
+      }
+      el('reply').value = reply.trim();
+      draftKey = key;
+      status.textContent = 'Reply received. Review it before applying.';
+    }catch(error){
+      status.textContent = controller.signal.aborted ? (timedOut ? 'Timed out after three minutes. Try one section.' : 'Generation canceled.') :
+        error instanceof TypeError ? 'Could not reach the server. Check that it is running and allows this page, or use Copy prompt.' :
+        error instanceof SyntaxError ? 'Expected JSON from a chat completions server. Try Copy prompt instead.' : error.message;
+    }finally{
+      clearTimeout(timer);
+      inFlight = null;
+      refresh(false);
+    }
+  }
+  el('brief').addEventListener('input',event=>{
+    if(event.target===el('mode')) defaultTargets();
+    refresh(event.target===el('mode'));
+    persist();
+  });
+  el('chooser').onchange = () => {
+    if(value('chooser')==='') return;
+    sequential=false;
+    targets=new Set([Number(value('chooser'))]);
+    refresh();
+  };
+  el('all').onclick = () => {defaultTargets();refresh()};
+  el('next').onclick = () => {nextTarget();refresh()};
+  el('copy').onclick = () => copyText('ly-prompt');
+  el('download').onclick = () => downloadText('ly-prompt','SunoGen-Lyric-Prompt.txt');
+  el('reply').oninput = () => {
+    draftKey = value('reply') ? draftKey || currentKey() : null;
+    refresh(false);
+  };
+  el('clear').onclick = () => {el('reply').value='';draftKey=null;refresh(false)};
+  el('apply').onclick = apply;
+  el('undo').onclick = revert;
+  el('generate').onclick = generate;
+  el('stop').onclick = () => inFlight?.abort();
+  return {settings,reset,show};
+})();
+
 init();
 
 /* Musical Hallucinations: canonical prompts preserved from user's source files. */
@@ -318,4 +762,5 @@ function initImageMusic(){
   mhRenderFields();mhRenderImages();mhResultMetrics();
 }
 initImageMusic();
+if(location.hash==='#lyrics')tab('lyrics');
 </script></body></html>
