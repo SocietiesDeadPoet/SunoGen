@@ -76,7 +76,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <dialog id="roll-dialog" aria-labelledby="roll-heading" aria-describedby="roll-hint">
   <h2 id="roll-heading"></h2>
   <p id="roll-hint" class="hint"></p>
-  <div id="roll-options"></div>
+  <div class="mh-fields"><div class="field"><label for="roll-mode">Creative mode</label><select id="roll-mode"><option>Coherent</option><option selected>Hybrid</option><option>Experimental</option><option>Chaotic</option></select></div><div class="field"><label for="roll-intensity">Randomization intensity <output id="roll-level">65%</output></label><input id="roll-intensity" type="range" min="0" max="100" value="65"></div></div><div id="roll-options"></div>
   <div id="roll-preview" aria-live="polite"></div>
   <div id="roll-warning" class="bad" role="status"></div>
   <div class="toolbar">
@@ -704,6 +704,10 @@ const lyricWriter = (() => {
 // Randomizers preview plain data. Never send a prompt or change the song on a roll.
 const randomizer = (() => {
   const modal = $('roll-dialog');
+  const intensity=()=>Number($('roll-intensity').value)/100;
+  const mode=()=>$('roll-mode').value;
+  const wild=()=>({Coherent:0.08,Hybrid:0.4,Experimental:0.75,Chaotic:1}[mode()])*intensity();
+  const chance=()=>Math.random()<intensity();
   const choose = list => list[Math.floor(Math.random()*list.length)];
   const sample = (pool,n) => {
     const left = [...new Set(pool)], result = [];
@@ -759,24 +763,24 @@ const randomizer = (() => {
         const genres=LIB.styles['Genre foundations'].filter(x=>allowed(x,inst));
         const a=values['primary-genre']=different(genres,values['primary-genre']);
         const peers=genres.filter(g=>palette(g)[1]===palette(a)[1] && g!==a);
-        values['primary-genre-b']=Math.random()<.55 ? '' : choose(peers.length && Math.random()<.7 ? peers : genres.filter(g=>g!==a));
+        values['primary-genre-b']=Math.random() > (.25+.7*intensity()) ? '' : choose(peers.length && Math.random()>wild() ? peers : genres.filter(g=>g!==a));
         values['secondary-genre']='__auto__';
       }
       const genre = values['primary-genre'] || values['primary-genre-b'] || '';
       const [,family,low,high]=palette(genre);
       if(on.bpm){
-        const [lo,hi]=/drum and bass|jungle|breakcore/i.test(genre) ? [160,180] :
+        const [lo,hi]=wild()>.65 ? [55,190] : /drum and bass|jungle|breakcore/i.test(genre) ? [160,180] :
           /dubstep|brostep|crunkstep|hardstyle/i.test(genre) ? [135,152] : [low,high];
         values.tempo=different(Array.from({length:hi-lo+1},(_,i)=>String(lo+i)),values.tempo);
       }
       if(on.key) values.tonality=choose(['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'])+choose([' minor',' major',' minor',' Dorian',' Mixolydian']);
-      if(on.meter) values.meter=choose(/house|trap|techno|trance|club|disco|dubstep|hip-hop|garage/i.test(genre) ? ['4/4'] : ['4/4','4/4','4/4','6/8','3/4','12/8']);
+      if(on.meter) values.meter=wild()>.35 ? different(['4/4','3/4','6/8','5/4','7/8','12/8'],values.meter) : choose(/house|trap|techno|trance|club|disco|dubstep|hip-hop|garage/i.test(genre) ? ['4/4'] : ['4/4','4/4','4/4','6/8','3/4','12/8']);
       if(on.preset) values['custom-style']='';
       const chosen=new Set(src.picks);
       if(on.sounds){
-        chosen.clear();
+        if(intensity()>=.5) chosen.clear(); else for(const v of chosen) if(chance()) chosen.delete(v);
         function add(cat,n=1,filter=()=>true){
-          const pool=LIB.styles[cat].filter(v=>allowed(v,inst) && filter(v) && !chosen.has(v));
+          const pool=(LIB.styles[cat]||[]).filter(v=>allowed(v,inst) && filter(v) && !chosen.has(v));
           for(const v of sample(pool,n)) chosen.add(v);
         }
         add('Mood & dramatic arc');
@@ -786,17 +790,21 @@ const randomizer = (() => {
         }else if(family==='Drum architecture'){
           add('Drum architecture',1,v=>/808|crunk|boom-bap|trap|triplet|dubstep|breakbeat/.test(v));
           add('Bass design');
-        }else add(family,2);
+        }else add(family,1+Math.round(intensity()*3));
         add('Orchestration & melodic palette',1,v=> !/minor/.test(v) || values.tonality.includes('minor'));
         if(inst) chosen.add('fully instrumental');
         else add('Vocal character & articulation',1,v=>!/scream/.test(v));
         add('Mixing & mastering palette',1,v=>!/choir|guitar|snare|drum|vocal|lyric/.test(v));
+        if(intensity()>.25){add('Music theory & feel');add('Transition & sound design');add('Arrangement discipline');}
+        if(intensity()>.5){add('Drum architecture');add('Sub & bass engineering');add('Orchestration & melodic palette',2);if(!inst)add('Vocal FX & placement');}
+        if(wild()>.2){const foreign=Object.keys(LIB.styles).filter(k=>k.startsWith('Ingredients:')&&k!==family);for(const k of sample(foreign,Math.ceil(wild()*3)))add(k,2);}
+        if(intensity()>.8)add('Recorded era & production aesthetic');
       }
       const result=styleText(values,chosen);
       return {values,picks:[...chosen],...result};
     },
     preview: d=>d.output,
-    validate: d=>d.output.length>1000 || d.omitted.includes('omitted') ? 'Some style details would be cut. Shorten your production notes or try another roll.' : '',
+    validate: d=>d.output.length>1000 || !!d.omitted ? 'Some style details would be cut. Shorten your production notes or try another roll.' : '',
     apply(d){
       write(d.values);
       picks=new Set(d.picks);
@@ -818,7 +826,7 @@ const randomizer = (() => {
   function arrange(current,inst){
     const result=[];
     const add=t=>result.push(section(t));
-    const anchors=current.filter(s=>s.lyrics.trim());
+    const anchors=current.filter(s=>s.lyrics.trim() || s.tags.length || s.ingredients.length);
     if(anchors.length){
       // Original lyric-bearing blocks always survive, including repeated hooks.
       if(sectionRole(anchors[0].t)!=='intro') add(choose(['Intro','Instrumental Intro','Cold Open']));
@@ -828,6 +836,10 @@ const randomizer = (() => {
       });
       if(sectionRole(anchors.at(-1).t)!=='outro') add(choose(['Outro','Instrumental Outro','Coda']));
       return result;
+    }
+    if(intensity()>.35 && Math.random()<.35+wild()*.5){
+      const plans=inst ? [['Instrumental Intro','Theme A','Theme B','Variation','Solo','Coda'],['Ambient Intro','Build-Up','Fake Drop','Drop','Breakdown','Double Drop','Instrumental Outro'],['Instrumental Theme','Interlude','Instrumental Theme','Coda']] : [['Cold Open','Verse 1','Refrain','Verse 2','Instrumental Interlude','Verse 3','Coda'],['Hook','Verse 1','Beat Switch','Verse 2','Breakdown','Final Hook'],['Intro','Verse 1','Pre-Chorus','Chorus','Post-Chorus','Verse 2','Bridge','Final Chorus','Outro'],['Verse 1','Verse 2','Refrain','Solo','Verse 3','Refrain'],['Intro','Verse 1','Build-Up','Drop','Verse 2','Fake Drop','Final Chorus','Coda']];
+      choose(plans).forEach(add);return result;
     }
     if(inst){
       add('Instrumental Intro');
@@ -868,7 +880,7 @@ const randomizer = (() => {
         if(one && i!==src.index) return s;
         const role=/cold open/i.test(s.t) ? 'intro' : /pre-chorus/i.test(s.t) ? 'verse' : sectionRole(s.t);
         const next={...s};
-        if(on.directions) next.c=different(dynamics[role],s.c);
+        if(on.directions) next.c=different([...dynamics[role],...(intensity()>.35?['stop-time accents','motif variation','dynamic contrast','syncopated pickup','gradual rhythmic displacement']:[]),...(wild()>.2?['polyrhythmic contrast','abrupt metric shift','granular transition','unexpected silence','tempo modulation']:[])],s.c);
         if(on.sounds){
           const instrumentalPart=inst || /instrumental|no vocals|solo/i.test(s.t+' '+s.c+' '+s.tags.join(' '));
           const flavor=s.flavor && s.flavor!=='Auto' ? s.flavor : genreFlavor(-1);
@@ -879,7 +891,9 @@ const randomizer = (() => {
           const fallback=LIB.styles['Instrumental ingredients only'].filter(filter);
           const native=LIB.styles[family]?.filter(filter);
           const preferNative=s.flavor==='Auto' && flavor==='Trap / hip-hop' && family.startsWith('Ingredients:') && native?.length;
-          next.ingredients=sample(preferNative ? native : pattern.length ? pattern : fallback,choose([1,2,2]));
+          const base=preferNative ? native : pattern.length ? pattern : fallback;
+          const extra=wild()>.15 ? sample(fallback,Math.ceil(wild()*5)) : [];
+          next.ingredients=sample([...base,...extra],1+Math.round(intensity()*3));
         }
         return next;
       });
@@ -897,19 +911,20 @@ const randomizer = (() => {
   const writing = {
     name:'writing',label:'Lyric prompt',
     hint:'Try new writing settings. Your story, narrator, language, lyric lock and section choices stay the same.',
-    read:()=>read(['ly-rhyme','ly-flow','ly-density','ly-freedom']),
-    options:()=>[['ly-rhyme','Rhyme'],['ly-flow','Cadence'],['ly-density','Line length'],['ly-freedom','Creative freedom']],
+    read:()=>read(['ly-rhyme','ly-flow','ly-density','ly-freedom','ly-story','ly-voice']),
+    options:()=>[['ly-rhyme','Rhyme'],['ly-flow','Cadence'],['ly-density','Line length'],['ly-freedom','Creative freedom'],['ly-story','Song concept',false],['ly-voice','Narrator / perspective',false]],
     roll(src,on){
       const d={...src};
       for(const id in d){
         if(!on[id])continue;
-        const choices=id==='ly-freedom' ? Array.from({length:21},(_,i)=>String(i*5)) :
+        if(id!=='ly-story' && id!=='ly-voice' && !chance() && intensity()<.5)continue;
+        const choices=id==='ly-story' ? [choose(['a missed opportunity','an unreliable memory','a broken promise','an unexpected act of kindness','a petty rivalry','a strange coincidence','an impossible choice','a mundane ritual','a quiet victory','a mistaken identity'])+' told through '+choose(['a single object','a conversation','a changing location','contradictory memories','a recurring gesture','a series of small decisions','an unresolved ending'])] : id==='ly-voice' ? [choose(['first-person confession','second-person confrontation','third-person observer','unreliable narrator','two alternating perspectives','collective voice','internal monologue'])+', '+choose(['dry humor','restrained anger','plainspoken tenderness','detached irony','quiet uncertainty','playful confidence','fragmented recollection'])] : id==='ly-freedom' ? Array.from({length:21},(_,i)=>String(i*5)) :
           Array.from($(id).options,o=>o.value);
         d[id]=different(choices,src[id]);
       }
       return d;
     },
-    preview:d=>['Rhyme · '+d['ly-rhyme'],'Cadence · '+d['ly-flow'],'Syllables per line · '+d['ly-density'],'Creative freedom · '+d['ly-freedom']+'%'].join('\n'),
+    preview:d=>['Rhyme · '+d['ly-rhyme'],'Cadence · '+d['ly-flow'],'Syllables per line · '+d['ly-density'],'Creative freedom · '+d['ly-freedom']+'%','Concept · '+d['ly-story'],'Narrator · '+d['ly-voice']].join('\n'),
     apply(d){write(d);$('ly-freedom').dispatchEvent(new Event('input',{bubbles:true}))}
   };
   const modules={style,structure,writing};
@@ -920,11 +935,12 @@ const randomizer = (() => {
     const last=proposal;
     proposal=null;
     let warning='';
-    if(!Object.values(on).some(Boolean)) warning='Choose at least one setting to randomize.';
+    if(intensity()===0) warning='Increase intensity to generate a variation.';
+    else if(!Object.values(on).some(Boolean)) warning='Choose at least one setting to randomize.';
     else{
       for(let tries=0;tries<10;tries++){
         proposal=active.roll(source,on,one);
-        if(!eq(proposal,last) && active.preview(proposal,one)!==active.preview(source,one))break;
+        if(!eq(proposal,last) && active.preview(proposal,one)!==active.preview(source,one) && !active.validate?.(proposal))break;
       }
       warning=active.validate?.(proposal)||'';
       if(!warning && active.preview(proposal,one)===active.preview(source,one))
@@ -971,6 +987,8 @@ const randomizer = (() => {
     refreshUndo();
   }
   $('roll-options').onchange=roll;
+  $('roll-mode').onchange=roll;
+  $('roll-intensity').oninput=()=>{$('roll-level').textContent=$('roll-intensity').value+'%';roll()};
   $('roll-again').onclick=roll;
   $('roll-cancel').onclick=()=>modal.close();
   $('roll-apply').onclick=()=>{
